@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>iOS Liquid Glass Калькулятор</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       LIQUID GLASS & FISHEYE SPECULAR AESTHETIC STYLES
+       ========================================================================== */
+    :root {
+      --bg-base: #06070b;
+      --glass-body: rgba(22, 24, 34, 0.48);
+      --glass-border-top: rgba(255, 255, 255, 0.38);
+      --glass-border-bottom: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 32px 70px -12px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+
+      /* Кнопки цифр (темное матовое стекло) */
+      --btn-num-bg: rgba(255, 255, 255, 0.085);
+      --btn-num-hover: rgba(255, 255, 255, 0.16);
+      --btn-num-text: #ffffff;
+
+      /* Верхние функциональные кнопки (светлое серебристое стекло) */
+      --btn-util-bg: rgba(255, 255, 255, 0.24);
+      --btn-util-hover: rgba(255, 255, 255, 0.36);
+      --btn-util-text: #ffffff;
+
+      /* Инженерные кнопки */
+      --btn-sci-bg: rgba(255, 255, 255, 0.055);
+      --btn-sci-hover: rgba(255, 255, 255, 0.14);
+      --btn-sci-text: rgba(255, 255, 255, 0.92);
+
+      /* Акцентный цвет (по умолчанию Оранжевый iOS) */
+      --accent-color: #ff9f0a;
+      --btn-op-bg: linear-gradient(145deg, rgba(255, 168, 38, 0.88), rgba(255, 122, 0, 0.8));
+      --btn-op-glow: 0 8px 24px -4px rgba(255, 149, 0, 0.45);
+      --btn-op-active-bg: #ffffff;
+      --btn-op-active-text: #ff8c00;
+
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.54);
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --drawer-bg: rgba(16, 18, 28, 0.9);
+    }
+
+    /* Акцентные темы */
+    [data-accent="blue"] {
+      --accent-color: #38bdf8;
+      --btn-op-bg: linear-gradient(145deg, rgba(56, 189, 248, 0.88), rgba(37, 99, 235, 0.82));
+      --btn-op-glow: 0 8px 24px -4px rgba(56, 189, 248, 0.45);
+      --btn-op-active-text: #0284c7;
+    }
+
+    [data-accent="emerald"] {
+      --accent-color: #10b981;
+      --btn-op-bg: linear-gradient(145deg, rgba(52, 211, 153, 0.88), rgba(5, 150, 105, 0.82));
+      --btn-op-glow: 0 8px 24px -4px rgba(16, 185, 129, 0.45);
+      --btn-op-active-text: #059669;
+    }
+
+    [data-accent="purple"] {
+      --accent-color: #c084fc;
+      --btn-op-bg: linear-gradient(145deg, rgba(192, 132, 252, 0.88), rgba(126, 34, 206, 0.82));
+      --btn-op-glow: 0 8px 24px -4px rgba(168, 85, 247, 0.45);
+      --btn-op-active-text: #7e22ce;
+    }
+
+    html.light {
+      --bg-base: #e8eef7;
+      --glass-body: rgba(255, 255, 255, 0.54);
+      --glass-border-top: rgba(255, 255, 255, 0.95);
+      --glass-border-bottom: rgba(255, 255, 255, 0.45);
+      --glass-shadow: 0 28px 65px -12px rgba(31, 45, 80, 0.22), inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+
+      --btn-num-bg: rgba(255, 255, 255, 0.64);
+      --btn-num-hover: rgba(255, 255, 255, 0.9);
+      --btn-num-text: #111827;
+
+      --btn-util-bg: rgba(180, 194, 218, 0.46);
+      --btn-util-hover: rgba(180, 194, 218, 0.7);
+      --btn-util-text: #0f172a;
+
+      --btn-sci-bg: rgba(255, 255, 255, 0.44);
+      --btn-sci-hover: rgba(255, 255, 255, 0.76);
+      --btn-sci-text: #1e293b;
+
+      --btn-op-active-bg: #111827;
+
+      --text-primary: #0f172a;
+      --text-secondary: rgba(15, 23, 42, 0.55);
+      --pill-bg: rgba(15, 23, 42, 0.07);
+      --drawer-bg: rgba(246, 249, 255, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, select {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 14px 0;
+      overflow-x: hidden;
+      transition: background-color 0.5s ease;
+    }
+
+    /* Плавающие неоновые сферы на фоне */
+    .ambient-canvas {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.78;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, #ff7b00 0%, #ff2e63 75%);
+      top: -6%;
+      right: 12%;
+      animation-duration: 21s;
+    }
+
+    .orb-2 {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, #4f46e5 0%, #06b6d4 80%);
+      bottom: -10%;
+      left: 8%;
+      animation-duration: 25s;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, #c026d3 0%, #3b82f6 80%);
+      top: 42%;
+      left: 44%;
+      animation-duration: 19s;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      50% { transform: translate(35px, -45px) scale(1.12) rotate(15deg); }
+      100% { transform: translate(-30px, 30px) scale(0.95) rotate(-12deg); }
+    }
+
+    /* Основной стеклянный корпус iPhone-калькулятора с эффектом линзы / рыбьего глаза */
+    .liquid-chassis {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 430px;
+      margin: 8px 14px;
+      padding: 16px 16px 20px;
+      border-radius: 46px;
+      background: var(--glass-body);
+      backdrop-filter: blur(34px) saturate(195%);
+      -webkit-backdrop-filter: blur(34px) saturate(195%);
+      border-top: 1.5px solid var(--glass-border-top);
+      border-left: 1.2px solid var(--glass-border-top);
+      border-right: 1px solid var(--glass-border-bottom);
+      border-bottom: 1.5px solid var(--glass-border-bottom);
+      box-shadow: var(--glass-shadow);
+      transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease, box-shadow 0.4s ease;
+      overflow: hidden;
+    }
+
+    /* Расширение корпуса в инженерном режиме */
+    .liquid-chassis.scientific-active {
+      max-width: 660px;
+    }
+
+    /* Хроматическая аберрация и блик линзы по краю стекла */
+    .liquid-chassis::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.65) 0%,
+        rgba(120, 220, 255, 0.25) 25%,
+        rgba(255, 255, 255, 0.03) 55%,
+        rgba(255, 160, 90, 0.28) 100%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Динамический глянцевый блик от курсора */
+    .specular-glare {
+      position: absolute;
+      inset: -40%;
+      background: radial-gradient(
+        circle at var(--mx, 30%) var(--my, 20%),
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.04) 28%,
+        transparent 60%
+      );
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Верхняя стеклянная капсула навигации с горизонтальным скроллом на мобильных */
+    .nav-scroll-wrap {
+      position: relative;
+      z-index: 20;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      border-radius: 999px;
+    }
+    .nav-scroll-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-pill {
+      background: var(--pill-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 100%;
+      justify-content: space-between;
+    }
+
+    .nav-tab {
+      position: relative;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-tab.active {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--text-primary);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15), inset 0 1px 0.5px rgba(255, 255, 255, 0.45);
+    }
+
+    html.light .nav-tab.active {
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.06);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Точки выбора акцентного цвета */
+    .accent-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .accent-dot:hover {
+      transform: scale(1.2);
+    }
+    .accent-dot.active {
+      transform: scale(1.22);
+      border-color: #ffffff;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    /* Дисплей калькулятора с эффектом выпуклой линзы */
+    .display-glass {
+      position: relative;
+      z-index: 15;
+      margin: 10px 2px 10px;
+      padding: 12px 16px 12px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.16), inset 0 -1px 1px rgba(255, 255, 255, 0.15);
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .display-expression {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      min-height: 22px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+      text-align: right;
+    }
+
+    .display-main {
+      font-size: 52px;
+      font-weight: 300;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      cursor: pointer;
+      transition: font-size 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    .display-main:hover {
+      opacity: 0.9;
+    }
+
+    /* Панель памяти (MC, MR, M+, M-) */
+    .memory-bar {
+      position: relative;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 0 2px 10px;
+    }
+
+    .mem-btn {
+      height: 30px;
+      border-radius: 999px;
+      background: var(--btn-sci-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
+    }
+    .mem-btn:hover {
+      background: var(--btn-sci-hover);
+      color: var(--text-primary);
+    }
+    .mem-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Сетка кнопок калькулятора */
+    .keypad-wrapper {
+      position: relative;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .liquid-chassis.scientific-active .keypad-wrapper {
+      grid-template-columns: 4fr 4fr;
+      gap: 12px;
+    }
+
+    .sci-grid {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .liquid-chassis.scientific-active .sci-grid {
+      display: grid;
+      animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-12px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    .std-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    /* Кнопка из жидкого стекла с линзовым бликом */
+    .glass-btn {
+      position: relative;
+      height: 62px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.18),
+        0 6px 14px rgba(0, 0, 0, 0.14);
+      transition:
+        transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 0.2s ease,
+        box-shadow 0.25s ease,
+        color 0.2s ease;
+    }
+
+    .glass-btn::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 14%;
+      right: 14%;
+      height: 38%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+
+    .glass-btn:hover {
+      transform: translateY(-1.5px) scale(1.025);
+    }
+
+    .glass-btn:active,
+    .glass-btn.pressed {
+      transform: scale(0.91);
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-num {
+      background: var(--btn-num-bg);
+      color: var(--btn-num-text);
+    }
+    .btn-num:hover {
+      background: var(--btn-num-hover);
+    }
+
+    .btn-util {
+      background: var(--btn-util-bg);
+      color: var(--btn-util-text);
+      font-size: 20px;
+      font-weight: 500;
+    }
+    .btn-util:hover {
+      background: var(--btn-util-hover);
+    }
+
+    .btn-sci {
+      background: var(--btn-sci-bg);
+      color: var(--btn-sci-text);
+      font-size: 13.5px;
+      font-weight: 500;
+      height: 46px;
+    }
+    .btn-sci:hover {
+      background: var(--btn-sci-hover);
+    }
+
+    .btn-op {
+      background: var(--btn-op-bg);
+      color: #ffffff;
+      font-size: 27px;
+      font-weight: 400;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.6),
+        inset 0 -2px 5px rgba(0, 0, 0, 0.25),
+        var(--btn-op-glow);
+    }
+    .btn-op:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-op.operator-selected {
+      background: var(--btn-op-active-bg);
+      color: var(--btn-op-active-text);
+      box-shadow: 0 0 22px var(--accent-color), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+      justify-content: flex-start;
+      padding-left: 26px;
+    }
+
+    /* Радиальная волна при нажатии */
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, transparent 70%);
+      transform: scale(0);
+      animation: rippleAnim 0.55s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(3.2);
+        opacity: 0;
+      }
+    }
+
+    /* Всплывающие панели (Конвертер, Инструменты, История) */
+    .glass-overlay-panel {
+      position: absolute;
+      inset: 92px 12px 12px 12px;
+      border-radius: 34px;
+      background: var(--drawer-bg);
+      backdrop-filter: blur(38px) saturate(200%);
+      -webkit-backdrop-filter: blur(38px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      z-index: 25;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-overlay-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Стилизация скроллбара */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 99px;
+    }
+
+    /* Поля ввода в панелях */
+    .glass-input,
+    .glass-select {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      color: var(--text-primary);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    html.light .glass-input,
+    html.light .glass-select {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .glass-input:focus,
+    .glass-select:focus {
+      border-color: var(--accent-color);
+    }
+
+    /* Карточка внутри Инструментов */
+    .tool-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 12px;
+    }
+    html.light .tool-card {
+      background: rgba(255, 255, 255, 0.65);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+
+    /* Полоска Home Indicator внизу как на iPhone */
+    .home-indicator {
+      width: 124px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: var(--text-primary);
+      opacity: 0.28;
+      margin: 14px auto 0;
+    }
+
+    /* Стеклянная подпись автора проекта внизу страницы */
+    .project-credit {
+      position: relative;
+      z-index: 10;
+      margin: 0 14px;
+      padding: 11px 24px;
+      border-radius: 999px;
+      background: var(--glass-body);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-top: 1px solid var(--glass-border-top);
+      border-bottom: 1px solid var(--glass-border-bottom);
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0.5px rgba(255, 255, 255, 0.3);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-align: center;
+      color: var(--text-primary);
+      transition: background 0.4s ease, color 0.4s ease, transform 0.25s ease;
+    }
+
+    @media (max-width: 640px) {
+      .liquid-chassis.scientific-active .keypad-wrapper {
+        grid-template-columns: 1fr;
+      }
+      .liquid-chassis {
+        margin: 6px 10px;
+        padding: 14px 12px 16px;
+        border-radius: 38px;
+      }
+      .glass-btn {
+        height: 56px;
+        font-size: 22px;
+      }
+      .btn-sci {
+        height: 42px;
+        font-size: 13px;
+      }
+      .display-main {
+        font-size: 46px;
+      }
+      .project-credit {
+        font-size: 16px;
+        padding: 9px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Плавающие световые сферы на фоне (преломляются сквозь стекло) -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Основной корпус iPhone Liquid Glass Калькулятора -->
+  <main id="calculatorChassis" class="liquid-chassis" aria-label="iOS Liquid Glass Калькулятор">
+    <!-- Динамический блик стекла -->
+    <div id="specularGlare" class="specular-glare"></div>
+
+    <!-- Верхняя панель настроек: Акцентные цвета + Звук + Тема -->
+    <div class="relative z-20 flex items-center justify-between gap-2 mb-2 px-1">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider opacity-50">iOS Glass</span>
+        <!-- Выбор акцентного цвета -->
+        <div class="flex items-center gap-1.5 bg-white/5 px-2 py-1 rounded-full border border-white/10" title="Цвет акцента">
+          <button class="accent-dot active" data-accent-val="orange" style="background:#ff9f0a;color:#ff9f0a;" aria-label="Оранжевый акцент"></button>
+          <button class="accent-dot" data-accent-val="blue" style="background:#38bdf8;color:#38bdf8;" aria-label="Синий акцент"></button>
+          <button class="accent-dot" data-accent-val="emerald" style="background:#10b981;color:#10b981;" aria-label="Изумрудный акцент"></button>
+          <button class="accent-dot" data-accent-val="purple" style="background:#c084fc;color:#c084fc;" aria-label="Фиолетовый акцент"></button>
+        </div>
+      </div>
+
+      <!-- Кнопки: Стереть символ (⌫), Звук, Тема -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnBackspaceTop" class="icon-btn" title="Удалить последнюю цифру (Backspace)" aria-label="Удалить последнюю цифру">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+          </svg>
+        </button>
+
+        <button id="btnSound" class="icon-btn" title="Звук нажатий: Вкл" aria-label="Переключить звук нажатий">
+          <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="iconSoundOff" class="w-4 h-4 hidden opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <button id="btnTheme" class="icon-btn" title="Сменить тему (Тёмная / Светлая)" aria-label="Сменить тему">
+          <svg id="iconSun" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Сегментированная верхняя навигация Liquid Glass -->
+    <header class="nav-scroll-wrap">
+      <nav class="nav-pill" aria-label="Режимы и разделы">
+        <button id="tabStandard" class="nav-tab active" data-mode="standard">Обычный</button>
+        <button id="tabScientific" class="nav-tab" data-mode="scientific">Инженерный</button>
+        <button id="tabConverter" class="nav-tab" data-mode="converter">Конвертер</button>
+        <button id="tabTools" class="nav-tab" data-mode="tools">Инструменты</button>
+        <button id="tabHistory" class="nav-tab" data-mode="history">История</button>
+      </nav>
+    </header>
+
+    <!-- Стеклянный дисплей -->
+    <section id="displayBox" class="display-glass" aria-live="polite">
+      <div class="w-full flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span id="angleBadge" class="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-white/10 hidden">
+            DEG
+          </span>
+          <span id="memoryBadge" class="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 hidden">
+            M
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="copyToast" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md opacity-0 transition-opacity" style="color: var(--accent-color);">
+            Скопировано!
+          </span>
+          <button id="btnCopyResult" class="icon-btn !w-6 !h-6" title="Скопировать результат" aria-label="Скопировать результат">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="expressionDisplay" class="display-expression"></div>
+      <div id="mainDisplay" class="display-main" title="Нажмите, чтобы скопировать результат">0</div>
+    </section>
+
+    <!-- Панель памяти калькулятора (MC, MR, M+, M−) -->
+    <section class="memory-bar" aria-label="Память калькулятора">
+      <button class="mem-btn" data-mem="MC" title="Очистить память">MC</button>
+      <button class="mem-btn" data-mem="MR" title="Вызвать из памяти">MR</button>
+      <button class="mem-btn" data-mem="M+" title="Прибавить к памяти">M+</button>
+      <button class="mem-btn" data-mem="M-" title="Вычесть из памяти">M−</button>
+    </section>
+
+    <!-- Клавиатура калькулятора -->
+    <section class="keypad-wrapper" aria-label="Клавиатура калькулятора">
+      <!-- Инженерная панель (раскрывается при выборе режима «Инженерный») -->
+      <div class="sci-grid" id="scientificKeys">
+        <button class="glass-btn btn-sci" data-action="paren" data-val="(">(</button>
+        <button class="glass-btn btn-sci" data-action="paren" data-val=")">)</button>
+        <button class="glass-btn btn-sci" id="btnAngleToggle" data-action="toggle-angle">Deg</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="abs">|x|</button>
+
+        <button class="glass-btn btn-sci" data-action="sci" data-val="sin">sin</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="cos">cos</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="tan">tan</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="fact">x!</button>
+
+        <button class="glass-btn btn-sci" data-action="sci" data-val="asin">asin</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="acos">acos</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="atan">atan</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="inv">1/x</button>
+
+        <button class="glass-btn btn-sci" data-action="sci" data-val="sq">x²</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="cube">x³</button>
+        <button class="glass-btn btn-sci" data-action="op" data-val="^">xʸ</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="exp10">10ˣ</button>
+
+        <button class="glass-btn btn-sci" data-action="sci" data-val="sqrt">√x</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="cbrt">³√x</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="ln">ln</button>
+        <button class="glass-btn btn-sci" data-action="sci" data-val="log">log₁₀</button>
+
+        <button class="glass-btn btn-sci" data-action="sci" data-val="ex">eˣ</button>
+        <button class="glass-btn btn-sci" data-action="const" data-val="pi">π</button>
+        <button class="glass-btn btn-sci" data-action="const" data-val="e">e</button>
+        <button class="glass-btn btn-sci" data-action="backspace">⌫</button>
+      </div>
+
+      <!-- Стандартная сетка кнопок iPhone -->
+      <div class="std-grid">
+        <button id="btnClear" class="glass-btn btn-util" data-action="clear">AC</button>
+        <button class="glass-btn btn-util" data-action="sign">+/−</button>
+        <button class="glass-btn btn-util" data-action="percent">%</button>
+        <button class="glass-btn btn-op" data-action="op" data-val="/">÷</button>
+
+        <button class="glass-btn btn-num" data-action="num" data-val="7">7</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="8">8</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="9">9</button>
+        <button class="glass-btn btn-op" data-action="op" data-val="*">×</button>
+
+        <button class="glass-btn btn-num" data-action="num" data-val="4">4</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="5">5</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="6">6</button>
+        <button class="glass-btn btn-op" data-action="op" data-val="-">−</button>
+
+        <button class="glass-btn btn-num" data-action="num" data-val="1">1</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="2">2</button>
+        <button class="glass-btn btn-num" data-action="num" data-val="3">3</button>
+        <button class="glass-btn btn-op" data-action="op" data-val="+">+</button>
+
+        <button class="glass-btn btn-num btn-zero" data-action="num" data-val="0">0</button>
+        <button class="glass-btn btn-num" data-action="decimal">,</button>
+        <button class="glass-btn btn-op" data-action="equals">=</button>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ПАНЕЛЬ 1: КОНВЕРТЕР ВЕЛИЧИН (8 КАТЕГОРИЙ)
+         ======================================================================== -->
+    <aside id="converterPanel" class="glass-overlay-panel" aria-label="Конвертер величин">
+      <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-white/15">
+        <h2 class="text-base font-semibold tracking-tight">Конвертер величин</h2>
+        <button class="close-panel-btn icon-btn !w-7 !h-7" aria-label="Закрыть конвертер">✕</button>
+      </div>
+
+      <!-- Категории конвертации с удобным скроллом -->
+      <div class="grid grid-cols-4 gap-1.5 mb-3">
+        <button class="conv-cat-btn nav-tab active justify-center !py-1.5" data-cat="length">Длина</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="weight">Масса</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="temp">Темп.</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="currency">Валюта</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="area">Площадь</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="volume">Объём</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="speed">Скорость</button>
+        <button class="conv-cat-btn nav-tab justify-center !py-1.5" data-cat="data">Данные</button>
+      </div>
+
+      <div class="space-y-2.5 flex-1 flex flex-col justify-center">
+        <div>
+          <label class="text-xs opacity-60 block mb-1">Исходное значение</label>
+          <div class="flex gap-2">
+            <input id="convInput" type="number" value="1" step="any" class="glass-input w-1/2 text-base font-medium" />
+            <select id="convFrom" class="glass-select w-1/2 text-xs"></select>
+          </div>
+        </div>
+
+        <div class="flex justify-center">
+          <button id="btnSwapUnits" class="icon-btn" title="Поменять единицы местами">⇅</button>
+        </div>
+
+        <div>
+          <label class="text-xs opacity-60 block mb-1">Результат</label>
+          <div class="flex gap-2">
+            <input id="convOutput" type="text" readonly class="glass-input w-1/2 text-base font-semibold" style="color: var(--accent-color);" />
+            <select id="convTo" class="glass-select w-1/2 text-xs"></select>
+          </div>
+        </div>
+
+        <button
+          id="btnUseConverted"
+          class="mt-2 w-full py-2.5 rounded-full font-medium text-sm text-white shadow-lg transition active:scale-95"
+          style="background: var(--btn-op-bg);"
+        >
+          Вставить в калькулятор
+        </button>
+      </div>
+    </aside>
+
+    <!-- ========================================================================
+         ПАНЕЛЬ 2: ИНСТРУМЕНТЫ (ПРОЦЕНТЫ, КВАДРАТНОЕ УРАВНЕНИЕ, ИМТ И СЧЁТ)
+         ======================================================================== -->
+    <aside id="toolsPanel" class="glass-overlay-panel" aria-label="Полезные инструменты">
+      <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-white/15">
+        <h2 class="text-base font-semibold tracking-tight">Инструменты</h2>
+        <button class="close-panel-btn icon-btn !w-7 !h-7" aria-label="Закрыть инструменты">✕</button>
+      </div>
+
+      <!-- Переключатель мини-калькуляторов -->
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <button class="tool-sub-btn nav-tab active justify-center !py-1.5" data-tool="percentTool">Проценты</button>
+        <button class="tool-sub-btn nav-tab justify-center !py-1.5" data-tool="quadTool">Уравнение</button>
+        <button class="tool-sub-btn nav-tab justify-center !py-1.5" data-tool="lifeTool">ИМТ / Счёт</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll pr-1">
+        <!-- 1. Калькулятор процентов и скидок -->
+        <div id="percentTool" class="tool-section space-y-2.5">
+          <div class="tool-card space-y-2">
+            <div class="text-xs font-semibold opacity-75">Процент от числа и скидка</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Число / Цена</label>
+                <input id="pctBase" type="number" value="1000" class="glass-input w-full text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Процент (%)</label>
+                <input id="pctRate" type="number" value="15" class="glass-input w-full text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
+              <div class="p-2 rounded-xl bg-white/5">
+                <div class="text-[10px] opacity-60">Сумма %</div>
+                <div id="pctAmount" class="text-sm font-semibold" style="color: var(--accent-color);">150</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/5">
+                <div class="text-[10px] opacity-60">− Скидка</div>
+                <div id="pctMinus" class="text-sm font-semibold">850</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/5">
+                <div class="text-[10px] opacity-60">+ Наценка</div>
+                <div id="pctPlus" class="text-sm font-semibold">1150</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tool-card space-y-2">
+            <div class="text-xs font-semibold opacity-75">Сколько % составляет A от B?</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pctPartA" type="number" value="25" placeholder="Число A" class="glass-input w-full text-sm" />
+              <input id="pctPartB" type="number" value="200" placeholder="От числа B" class="glass-input w-full text-sm" />
+            </div>
+            <div class="text-right text-sm font-semibold" style="color: var(--accent-color);" id="pctRatioRes">
+              12.5%
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Решение квадратного уравнения ax² + bx + c = 0 -->
+        <div id="quadTool" class="tool-section hidden space-y-2.5">
+          <div class="tool-card space-y-2.5">
+            <div class="text-xs font-semibold opacity-75">Квадратное уравнение: ax² + bx + c = 0</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Коэф. a</label>
+                <input id="quadA" type="number" value="1" step="any" class="glass-input w-full text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Коэф. b</label>
+                <input id="quadB" type="number" value="-5" step="any" class="glass-input w-full text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Коэф. c</label>
+                <input id="quadC" type="number" value="6" step="any" class="glass-input w-full text-sm" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-white/5 space-y-1.5 text-sm">
+              <div class="flex justify-between">
+                <span class="opacity-65">Дискриминант (D):</span>
+                <span id="quadD" class="font-semibold">1</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="opacity-65">Корень x₁:</span>
+                <span id="quadX1" class="font-semibold" style="color: var(--accent-color);">3</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="opacity-65">Корень x₂:</span>
+                <span id="quadX2" class="font-semibold" style="color: var(--accent-color);">2</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Калькулятор ИМТ и Разделения счёта -->
+        <div id="lifeTool" class="tool-section hidden space-y-2.5">
+          <div class="tool-card space-y-2">
+            <div class="text-xs font-semibold opacity-75">Индекс массы тела (ИМТ)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Рост (см)</label>
+                <input id="bmiHeight" type="number" value="178" class="glass-input w-full text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] opacity-60 block mb-0.5">Вес (кг)</label>
+                <input id="bmiWeight" type="number" value="70" class="glass-input w-full text-sm" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1 text-sm">
+              <span id="bmiValue" class="font-bold text-base" style="color: var(--accent-color);">22.1</span>
+              <span id="bmiStatus" class="text-xs px-2.5 py-1 rounded-full bg-white/10">Нормальный вес</span>
+            </div>
+          </div>
+
+          <div class="tool-card space-y-2">
+            <div class="text-xs font-semibold opacity-75">Разделение счёта и чаевые</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="text-[10px] opacity-60 block mb-0.5">Счёт</label>
+                <input id="billTotal" type="number" value="1200" class="glass-input w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] opacity-60 block mb-0.5">Чаевые %</label>
+                <input id="billTip" type="number" value="10" class="glass-input w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] opacity-60 block mb-0.5">Человек</label>
+                <input id="billPeople" type="number" value="3" min="1" class="glass-input w-full text-xs" />
+              </div>
+            </div>
+            <div class="flex justify-between text-xs pt-1">
+              <span class="opacity-65">С каждого человека:</span>
+              <span id="billPerPerson" class="font-semibold text-sm" style="color: var(--accent-color);">440</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========================================================================
+         ПАНЕЛЬ 3: ИСТОРИЯ ВЫЧИСЛЕНИЙ (С ПОИСКОМ И КОПИРОВАНИЕМ)
+         ======================================================================== -->
+    <aside id="historyPanel" class="glass-overlay-panel" aria-label="История вычислений">
+      <div class="flex items-center justify-between mb-2 pb-2 border-b border-white/15">
+        <h2 class="text-base font-semibold tracking-tight">История</h2>
+        <div class="flex items-center gap-1.5">
+          <button id="btnClearHistory" class="text-xs px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 hover:bg-red-500/30 transition">
+            Очистить
+          </button>
+          <button class="close-panel-btn icon-btn !w-7 !h-7" aria-label="Закрыть историю">✕</button>
+        </div>
+      </div>
+
+      <!-- Поиск по истории -->
+      <input
+        id="historySearch"
+        type="text"
+        placeholder="Поиск по выражениям или числам..."
+        class="glass-input w-full text-xs mb-2.5"
+      />
+
+      <div id="historyList" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1">
+        <p class="text-sm opacity-50 text-center mt-12">История пока пуста</p>
+      </div>
+    </aside>
+
+    <!-- Нижняя полоска iPhone Home Indicator -->
+    <div class="home-indicator" aria-hidden="true"></div>
+  </main>
+
+  <!-- Подпись автора проекта под корпусом калькулятора -->
+  <footer class="project-credit">
+    Проект подготовил Русинов Давид 11А Класс
+  </footer>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 1. ЗВУКОВОЙ СИНТЕЗАТОР iOS (Web Audio API)
+     * ==========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      play(type = 'num') {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          if (type === 'num') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(190, now + 0.032);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          } else if (type === 'op') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(680, now);
+            osc.frequency.exponentialRampToValueAtTime(280, now + 0.045);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+          } else if (type === 'tab') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(760, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.038);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          } else if (type === 'clear') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.055);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.14);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          } else if (type === 'equals') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(580, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.065);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          }
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } catch (err) {
+          // Игнорируем ограничения автовоспроизведения при их наличии
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * ==========================================================================
+     * 2. СОСТОЯНИЕ И ЛОГИКА КАЛЬКУЛЯТОРА (ВКЛЮЧАЯ СКОБКИ И ПАМЯТЬ)
+     * ==========================================================================
+     */
+    const state = {
+      currentValue: '0',
+      previousValue: null,
+      operator: null,
+      waitingForOperand: false,
+      expression: '',
+      parenBuffer: '', // Накопитель сложного выражения со скобками
+      openParens: 0,
+      isDeg: true,
+      memory: 0,
+      hasMemory: false,
+      history: JSON.parse(localStorage.getItem('liquid_calc_history') || '[]'),
+    };
+
+    const mainDisplay = document.getElementById('mainDisplay');
+    const expressionDisplay = document.getElementById('expressionDisplay');
+    const btnClear = document.getElementById('btnClear');
+    const chassis = document.getElementById('calculatorChassis');
+    const angleBadge = document.getElementById('angleBadge');
+    const memoryBadge = document.getElementById('memoryBadge');
+
+    function formatDisplayNumber(valStr) {
+      if (valStr === 'Ошибка' || valStr === '∞' || valStr === '-∞') return valStr;
+      if (valStr.includes('e')) return valStr.replace('.', ',');
+
+      const isNegative = valStr.startsWith('-');
+      const unsigned = isNegative ? valStr.slice(1) : valStr;
+      const parts = unsigned.split('.');
+      const intFormatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      const sign = isNegative ? '−' : '';
+
+      if (parts.length > 1) {
+        return `${sign}${intFormatted},${parts[1]}`;
+      }
+      return `${sign}${intFormatted}`;
+    }
+
+    function updateDisplay() {
+      const formatted = formatDisplayNumber(state.currentValue);
+      mainDisplay.textContent = formatted;
+      expressionDisplay.textContent = state.parenBuffer
+        ? state.parenBuffer + (state.waitingForOperand ? '' : formatDisplayNumber(state.currentValue))
+        : state.expression;
+
+      const len = formatted.length;
+      if (len <= 7) mainDisplay.style.fontSize = '52px';
+      else if (len <= 9) mainDisplay.style.fontSize = '42px';
+      else if (len <= 12) mainDisplay.style.fontSize = '34px';
+      else if (len <= 16) mainDisplay.style.fontSize = '26px';
+      else mainDisplay.style.fontSize = '21px';
+
+      btnClear.textContent =
+        state.currentValue !== '0' || state.operator !== null || state.parenBuffer !== ''
+          ? 'C'
+          : 'AC';
+
+      memoryBadge.classList.toggle('hidden', !state.hasMemory);
+
+      document.querySelectorAll('.btn-op[data-action="op"]').forEach((btn) => {
+        if (state.waitingForOperand && btn.dataset.val === state.operator && !state.parenBuffer) {
+          btn.classList.add('operator-selected');
+        } else {
+          btn.classList.remove('operator-selected');
+        }
+      });
+    }
+
+    function inputDigit(digit) {
+      if (state.currentValue === 'Ошибка') {
+        state.currentValue = digit;
+        state.waitingForOperand = false;
+        updateDisplay();
+        return;
+      }
+
+      if (state.waitingForOperand) {
+        state.currentValue = digit;
+        state.waitingForOperand = false;
+      } else {
+        if (state.currentValue.replace(/[^0-9]/g, '').length >= 15) return;
+        state.currentValue = state.currentValue === '0' ? digit : state.currentValue + digit;
+      }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (state.waitingForOperand) {
+        state.currentValue = '0.';
+        state.waitingForOperand = false;
+        updateDisplay();
+        return;
+      }
+      if (!state.currentValue.includes('.')) {
+        state.currentValue += '.';
+        updateDisplay();
+      }
+    }
+
+    function clearCalculator() {
+      if (btnClear.textContent === 'C' && state.currentValue !== '0') {
+        state.currentValue = '0';
+      } else {
+        state.currentValue = '0';
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForOperand = false;
+        state.expression = '';
+        state.parenBuffer = '';
+        state.openParens = 0;
+      }
+      updateDisplay();
+    }
+
+    function deleteLastDigit() {
+      if (state.waitingForOperand || state.currentValue === 'Ошибка') return;
+      if (
+        state.currentValue.length === 1 ||
+        (state.currentValue.length === 2 && state.currentValue.startsWith('-'))
+      ) {
+        state.currentValue = '0';
+      } else {
+        state.currentValue = state.currentValue.slice(0, -1);
+      }
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (state.currentValue === '0' || state.currentValue === 'Ошибка') return;
+      state.currentValue = state.currentValue.startsWith('-')
+        ? state.currentValue.slice(1)
+        : '-' + state.currentValue;
+      updateDisplay();
+    }
+
+    function inputPercent() {
+      const val = parseFloat(state.currentValue);
+      if (isNaN(val)) return;
+      const res =
+        state.previousValue !== null && (state.operator === '+' || state.operator === '-')
+          ? (state.previousValue * val) / 100
+          : val / 100;
+      state.currentValue = formatCleanFloat(res);
+      updateDisplay();
+    }
+
+    function formatCleanFloat(num) {
+      if (!isFinite(num) || isNaN(num)) return 'Ошибка';
+      return String(parseFloat(num.toPrecision(12)));
+    }
+
+    function getOpSymbol(op) {
+      const map = { '/': '÷', '*': '×', '-': '−', '+': '+', '^': '^' };
+      return map[op] || op;
+    }
+
+    function calculateBinary(a, b, op) {
+      switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return b === 0 ? NaN : a / b;
+        case '^': return Math.pow(a, b);
+        default: return b;
+      }
+    }
+
+    // Безопасный парсер выражений со скобками (алгоритм сортировочной станции)
+    function evaluateParenthesizedExpression(exprStr) {
+      try {
+        const normalized = exprStr
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/\s+/g, '');
+
+        const tokens = normalized.match(/(\d+\.?\d*|\.\d+|[+\-*/^()])/g);
+        if (!tokens) return NaN;
+
+        const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3 };
+        const output = [];
+        const ops = [];
+
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (!isNaN(t)) {
+            output.push(parseFloat(t));
+          } else if (t === '(') {
+            ops.push(t);
+          } else if (t === ')') {
+            while (ops.length && ops[ops.length - 1] !== '(') {
+              output.push(ops.pop());
+            }
+            ops.pop();
+          } else if (prec[t]) {
+            // Обработка унарного минуса в начале или после '('
+            if (t === '-' && (i === 0 || tokens[i - 1] === '(' || prec[tokens[i - 1]])) {
+              output.push(0);
+            }
+            while (
+              ops.length &&
+              ops[ops.length - 1] !== '(' &&
+              ((t !== '^' && prec[ops[ops.length - 1]] >= prec[t]) ||
+                (t === '^' && prec[ops[ops.length - 1]] > prec[t]))
+            ) {
+              output.push(ops.pop());
+            }
+            ops.push(t);
+          }
+        }
+        while (ops.length) output.push(ops.pop());
+
+        const stack = [];
+        for (const item of output) {
+          if (typeof item === 'number') {
+            stack.push(item);
+          } else {
+            const b = stack.pop();
+            const a = stack.pop();
+            if (a === undefined || b === undefined) return NaN;
+            stack.push(calculateBinary(a, b, item));
+          }
+        }
+        return stack.length === 1 ? stack[0] : NaN;
+      } catch {
+        return NaN;
+      }
+    }
+
+    function handleParenthesis(p) {
+      if (p === '(') {
+        if (!state.waitingForOperand && state.currentValue !== '0' && state.parenBuffer === '') {
+          state.parenBuffer = `${state.currentValue} × (`;
+        } else {
+          state.parenBuffer += '(';
+        }
+        state.openParens++;
+        state.waitingForOperand = true;
+      } else if (p === ')' && state.openParens > 0) {
+        if (!state.waitingForOperand) {
+          state.parenBuffer += `${state.currentValue})`;
+        } else {
+          state.parenBuffer += ')';
+        }
+        state.openParens--;
+        state.waitingForOperand = true;
+      }
+      updateDisplay();
+    }
+
+    function handleOperator(nextOp) {
+      if (state.parenBuffer !== '') {
+        if (!state.waitingForOperand) {
+          state.parenBuffer += `${state.currentValue} ${getOpSymbol(nextOp)} `;
+        } else {
+          state.parenBuffer = state.parenBuffer.replace(/[+\-×÷^]\s*$/, '') + ` ${getOpSymbol(nextOp)} `;
+        }
+        state.waitingForOperand = true;
+        updateDisplay();
+        return;
+      }
+
+      const inputValue = parseFloat(state.currentValue);
+      if (isNaN(inputValue)) return;
+
+      if (state.operator && state.waitingForOperand) {
+        state.operator = nextOp;
+        state.expression = `${formatDisplayNumber(String(state.previousValue))} ${getOpSymbol(nextOp)}`;
+        updateDisplay();
+        return;
+      }
+
+      if (state.previousValue === null) {
+        state.previousValue = inputValue;
+      } else if (state.operator) {
+        const result = calculateBinary(state.previousValue, inputValue, state.operator);
+        if (isNaN(result) || !isFinite(result)) {
+          sound.play('error');
+          state.currentValue = 'Ошибка';
+          state.previousValue = null;
+          state.operator = null;
+          state.expression = '';
+          updateDisplay();
+          return;
+        }
+        state.currentValue = formatCleanFloat(result);
+        state.previousValue = result;
+      }
+
+      state.waitingForOperand = true;
+      state.operator = nextOp;
+      state.expression = `${formatDisplayNumber(String(state.previousValue))} ${getOpSymbol(nextOp)}`;
+      updateDisplay();
+    }
+
+    function handleEquals() {
+      // Если вводилось выражение со скобками
+      if (state.parenBuffer !== '') {
+        let fullExpr = state.parenBuffer;
+        if (!state.waitingForOperand) {
+          fullExpr += state.currentValue;
+        }
+        while (state.openParens > 0) {
+          fullExpr += ')';
+          state.openParens--;
+        }
+        const evalRes = evaluateParenthesizedExpression(fullExpr);
+        if (isNaN(evalRes) || !isFinite(evalRes)) {
+          sound.play('error');
+          state.currentValue = 'Ошибка';
+          state.expression = fullExpr;
+        } else {
+          const cleanRes = formatCleanFloat(evalRes);
+          state.currentValue = cleanRes;
+          state.expression = `${fullExpr} =`;
+          addHistoryItem(fullExpr, formatDisplayNumber(cleanRes), cleanRes);
+        }
+        state.parenBuffer = '';
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForOperand = true;
+        updateDisplay();
+        return;
+      }
+
+      if (!state.operator || state.previousValue === null) return;
+      const inputValue = parseFloat(state.currentValue);
+      const exprText = `${formatDisplayNumber(String(state.previousValue))} ${getOpSymbol(
+        state.operator
+      )} ${formatDisplayNumber(state.currentValue)}`;
+
+      const result = calculateBinary(state.previousValue, inputValue, state.operator);
+      if (isNaN(result) || !isFinite(result)) {
+        sound.play('error');
+        state.currentValue = 'Ошибка';
+        state.expression = exprText;
+      } else {
+        const cleanRes = formatCleanFloat(result);
+        state.currentValue = cleanRes;
+        state.expression = `${exprText} =`;
+        addHistoryItem(exprText, formatDisplayNumber(cleanRes), cleanRes);
+      }
+
+      state.previousValue = null;
+      state.operator = null;
+      state.waitingForOperand = true;
+      updateDisplay();
+    }
+
+    // Расширенные инженерные функции
+    function handleScientific(fn) {
+      const val = parseFloat(state.currentValue);
+      if (isNaN(val)) return;
+
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const toDeg = (rad) => (rad * 180) / Math.PI;
+      let res = val;
+      let label = '';
+
+      switch (fn) {
+        case 'sin':
+          res = state.isDeg ? Math.sin(toRad(val)) : Math.sin(val);
+          if (Math.abs(res) < 1e-14) res = 0;
+          label = `sin(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'cos':
+          res = state.isDeg ? Math.cos(toRad(val)) : Math.cos(val);
+          if (Math.abs(res) < 1e-14) res = 0;
+          label = `cos(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'tan':
+          res = state.isDeg ? Math.tan(toRad(val)) : Math.tan(val);
+          label = `tan(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'asin':
+          res = val < -1 || val > 1 ? NaN : state.isDeg ? toDeg(Math.asin(val)) : Math.asin(val);
+          label = `asin(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'acos':
+          res = val < -1 || val > 1 ? NaN : state.isDeg ? toDeg(Math.acos(val)) : Math.acos(val);
+          label = `acos(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'atan':
+          res = state.isDeg ? toDeg(Math.atan(val)) : Math.atan(val);
+          label = `atan(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'ln':
+          res = val <= 0 ? NaN : Math.log(val);
+          label = `ln(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'log':
+          res = val <= 0 ? NaN : Math.log10(val);
+          label = `log₁₀(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'sqrt':
+          res = val < 0 ? NaN : Math.sqrt(val);
+          label = `√(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'cbrt':
+          res = Math.cbrt(val);
+          label = `³√(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'sq':
+          res = val * val;
+          label = `(${formatDisplayNumber(state.currentValue)})²`;
+          break;
+        case 'cube':
+          res = val * val * val;
+          label = `(${formatDisplayNumber(state.currentValue)})³`;
+          break;
+        case 'exp10':
+          res = Math.pow(10, val);
+          label = `10^(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'ex':
+          res = Math.exp(val);
+          label = `e^(${formatDisplayNumber(state.currentValue)})`;
+          break;
+        case 'abs':
+          res = Math.abs(val);
+          label = `|${formatDisplayNumber(state.currentValue)}|`;
+          break;
+        case 'inv':
+          res = val === 0 ? NaN : 1 / val;
+          label = `1 ÷ ${formatDisplayNumber(state.currentValue)}`;
+          break;
+        case 'fact':
+          if (val < 0 || !Number.isInteger(val) || val > 170) {
+            res = NaN;
+          } else {
+            let f = 1;
+            for (let i = 2; i <= val; i++) f *= i;
+            res = f;
+          }
+          label = `${formatDisplayNumber(state.currentValue)}!`;
+          break;
+      }
+
+      if (isNaN(res) || !isFinite(res)) {
+        sound.play('error');
+        state.currentValue = 'Ошибка';
+      } else {
+        const clean = formatCleanFloat(res);
+        state.currentValue = clean;
+        state.expression = label;
+        addHistoryItem(label, formatDisplayNumber(clean), clean);
+      }
+      state.waitingForOperand = true;
+      updateDisplay();
+    }
+
+    function handleConstant(c) {
+      state.currentValue = c === 'pi' ? String(Math.PI) : String(Math.E);
+      state.waitingForOperand = false;
+      updateDisplay();
+    }
+
+    // Работа с памятью (MC, MR, M+, M-)
+    document.querySelectorAll('.mem-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const op = btn.dataset.mem;
+        const val = parseFloat(state.currentValue);
+        sound.play('op');
+
+        if (op === 'MC') {
+          state.memory = 0;
+          state.hasMemory = false;
+        } else if (op === 'MR') {
+          if (state.hasMemory) {
+            state.currentValue = formatCleanFloat(state.memory);
+            state.waitingForOperand = false;
+          }
+        } else if (op === 'M+' && !isNaN(val)) {
+          state.memory += val;
+          state.hasMemory = true;
+          state.waitingForOperand = true;
+        } else if (op === 'M-' && !isNaN(val)) {
+          state.memory -= val;
+          state.hasMemory = true;
+          state.waitingForOperand = true;
+        }
+        updateDisplay();
+      });
+    });
+
+    // Быстрое копирование результата
+    function copyCurrentResult(textToCopy = null) {
+      const raw = textToCopy !== null ? textToCopy : state.currentValue.replace('.', ',');
+      const tempInput = document.createElement('textarea');
+      tempInput.value = raw;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      sound.play('equals');
+      const toast = document.getElementById('copyToast');
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 1500);
+    }
+
+    document.getElementById('btnCopyResult').addEventListener('click', (e) => {
+      e.stopPropagation();
+      copyCurrentResult();
+    });
+    mainDisplay.addEventListener('click', () => copyCurrentResult());
+
+    /**
+     * ==========================================================================
+     * 3. ИСТОРИЯ ВЫЧИСЛЕНИЙ (С ПОИСКОМ И КОПИРОВАНИЕМ)
+     * ==========================================================================
+     */
+    const historyPanel = document.getElementById('historyPanel');
+    const historyList = document.getElementById('historyList');
+    const historySearch = document.getElementById('historySearch');
+
+    function addHistoryItem(expr, formattedResult, rawResult) {
+      const time = new Date().toLocaleTimeString('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      state.history.unshift({ expr, formattedResult, rawResult, time });
+      if (state.history.length > 50) state.history.pop();
+      localStorage.setItem('liquid_calc_history', JSON.stringify(state.history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const query = historySearch.value.trim().toLowerCase();
+      const filtered = state.history.filter(
+        (item) =>
+          item.expr.toLowerCase().includes(query) ||
+          item.formattedResult.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        historyList.innerHTML = `<p class="text-sm opacity-50 text-center mt-10">${
+          query ? 'Ничего не найдено' : 'История пока пуста'
+        }</p>`;
+        return;
+      }
+
+      historyList.innerHTML = filtered
+        .map(
+          (item, idx) => `
+          <div class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex flex-col gap-1">
+            <div class="flex justify-between items-center text-[10px] opacity-50">
+              <span>${item.time}</span>
+              <div class="flex gap-2">
+                <button class="hist-copy-btn hover:underline" data-val="${item.formattedResult}">Копировать</button>
+                <button class="hist-use-btn hover:underline" data-raw="${item.rawResult}">Подставить</button>
+              </div>
+            </div>
+            <div class="text-xs opacity-75 text-right truncate">${item.expr}</div>
+            <div class="text-lg font-semibold text-right" style="color: var(--accent-color);">${item.formattedResult}</div>
+          </div>
+        `
+        )
+        .join('');
+
+      historyList.querySelectorAll('.hist-use-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sound.play('num');
+          state.currentValue = btn.dataset.raw;
+          state.waitingForOperand = false;
+          updateDisplay();
+          closeAllPanels();
+        });
+      });
+
+      historyList.querySelectorAll('.hist-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          copyCurrentResult(btn.dataset.val);
+        });
+      });
+    }
+
+    historySearch.addEventListener('input', renderHistory);
+
+    /**
+     * ==========================================================================
+     * 4. КОНВЕРТЕР ВЕЛИЧИН (8 КАТЕГОРИЙ)
+     * ==========================================================================
+     */
+    const converterPanel = document.getElementById('converterPanel');
+    const convInput = document.getElementById('convInput');
+    const convOutput = document.getElementById('convOutput');
+    const convFrom = document.getElementById('convFrom');
+    const convTo = document.getElementById('convTo');
+
+    const converterData = {
+      length: {
+        units: {
+          m: { name: 'Метры (м)', rate: 1 },
+          km: { name: 'Километры (км)', rate: 1000 },
+          cm: { name: 'Сантиметры (см)', rate: 0.01 },
+          mm: { name: 'Миллиметры (мм)', rate: 0.001 },
+          inch: { name: 'Дюймы (in)', rate: 0.0254 },
+          ft: { name: 'Футы (ft)', rate: 0.3048 },
+          mi: { name: 'Мили (mi)', rate: 1609.344 },
+        },
+        defaults: ['km', 'mi'],
+      },
+      weight: {
+        units: {
+          kg: { name: 'Килограммы (кг)', rate: 1 },
+          g: { name: 'Граммы (г)', rate: 0.001 },
+          mg: { name: 'Миллиграммы (мг)', rate: 0.000001 },
+          t: { name: 'Тонны (т)', rate: 1000 },
+          lb: { name: 'Фунты (lb)', rate: 0.45359237 },
+          oz: { name: 'Унции (oz)', rate: 0.0283495 },
+        },
+        defaults: ['kg', 'lb'],
+      },
+      temp: {
+        units: {
+          c: { name: 'Цельсий (°C)' },
+          f: { name: 'Фаренгейт (°F)' },
+          k: { name: 'Кельвин (K)' },
+        },
+        defaults: ['c', 'f'],
+      },
+      currency: {
+        units: {
+          USD: { name: 'Доллар США ($)', rate: 1 },
+          EUR: { name: 'Евро (€)', rate: 1.08 },
+          RUB: { name: 'Росс. рубль (₽)', rate: 0.0102 },
+          UZS: { name: 'Узбекский сум', rate: 0.000078 },
+        },
+        defaults: ['USD', 'UZS'],
+      },
+      area: {
+        units: {
+          m2: { name: 'Кв. метры (м²)', rate: 1 },
+          km2: { name: 'Кв. километры (км²)', rate: 1e6 },
+          ha: { name: 'Гектары (га)', rate: 10000 },
+          sotka: { name: 'Сотки (ар)', rate: 100 },
+          ft2: { name: 'Кв. футы (ft²)', rate: 0.092903 },
+        },
+        defaults: ['ha', 'm2'],
+      },
+      volume: {
+        units: {
+          l: { name: 'Литры (л)', rate: 1 },
+          ml: { name: 'Миллилитры (мл)', rate: 0.001 },
+          m3: { name: 'Куб. метры (м³)', rate: 1000 },
+          gal: { name: 'Галлоны (gal)', rate: 3.78541 },
+        },
+        defaults: ['l', 'ml'],
+      },
+      speed: {
+        units: {
+          kmh: { name: 'км/ч', rate: 1 / 3.6 },
+          ms: { name: 'м/с', rate: 1 },
+          mph: { name: 'миль/ч (mph)', rate: 0.44704 },
+          kn: { name: 'Узлы (kn)', rate: 0.514444 },
+        },
+        defaults: ['kmh', 'ms'],
+      },
+      data: {
+        units: {
+          B: { name: 'Байты (Б)', rate: 1 },
+          KB: { name: 'Килобайты (КБ)', rate: 1024 },
+          MB: { name: 'Мегабайты (МБ)', rate: 1048576 },
+          GB: { name: 'Гигабайты (ГБ)', rate: 1073741824 },
+          TB: { name: 'Терабайты (ТБ)', rate: 1099511627776 },
+        },
+        defaults: ['GB', 'MB'],
+      },
+    };
+
+    let activeConvCategory = 'length';
+
+    function populateConverterSelects(cat) {
+      activeConvCategory = cat;
+      const data = converterData[cat];
+      const optionsHtml = Object.entries(data.units)
+        .map(([key, u]) => `<option value="${key}" class="bg-slate-900 text-white">${u.name}</option>`)
+        .join('');
+
+      convFrom.innerHTML = optionsHtml;
+      convTo.innerHTML = optionsHtml;
+      convFrom.value = data.defaults[0];
+      convTo.value = data.defaults[1];
+      runConversion();
+    }
+
+    function runConversion() {
+      const val = parseFloat(convInput.value);
+      if (isNaN(val)) {
+        convOutput.value = '0';
+        return;
+      }
+
+      const from = convFrom.value;
+      const to = convTo.value;
+      let result = val;
+
+      if (activeConvCategory === 'temp') {
+        let celsius = val;
+        if (from === 'f') celsius = ((val - 32) * 5) / 9;
+        if (from === 'k') celsius = val - 273.15;
+
+        if (to === 'c') result = celsius;
+        if (to === 'f') result = (celsius * 9) / 5 + 32;
+        if (to === 'k') result = celsius + 273.15;
+      } else {
+        const units = converterData[activeConvCategory].units;
+        const inBase = val * units[from].rate;
+        result = inBase / units[to].rate;
+      }
+
+      convOutput.value = parseFloat(result.toPrecision(8));
+    }
+
+    /**
+     * ==========================================================================
+     * 5. МИНИ-КАЛЬКУЛЯТОРЫ В ВКЛАДКЕ «ИНСТРУМЕНТЫ»
+     * ==========================================================================
+     */
+    const toolsPanel = document.getElementById('toolsPanel');
+
+    // 5.1 Проценты и скидки
+    function calcPercentTool() {
+      const base = parseFloat(document.getElementById('pctBase').value) || 0;
+      const rate = parseFloat(document.getElementById('pctRate').value) || 0;
+      const amount = (base * rate) / 100;
+      document.getElementById('pctAmount').textContent = parseFloat(amount.toFixed(4));
+      document.getElementById('pctMinus').textContent = parseFloat((base - amount).toFixed(4));
+      document.getElementById('pctPlus').textContent = parseFloat((base + amount).toFixed(4));
+
+      const a = parseFloat(document.getElementById('pctPartA').value) || 0;
+      const b = parseFloat(document.getElementById('pctPartB').value) || 0;
+      document.getElementById('pctRatioRes').textContent =
+        b === 0 ? 'Деление на 0' : `${parseFloat(((a / b) * 100).toFixed(4))}%`;
+    }
+
+    ['pctBase', 'pctRate', 'pctPartA', 'pctPartB'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', calcPercentTool);
+    });
+
+    // 5.2 Квадратное уравнение ax² + bx + c = 0
+    function calcQuadraticTool() {
+      const a = parseFloat(document.getElementById('quadA').value);
+      const b = parseFloat(document.getElementById('quadB').value) || 0;
+      const c = parseFloat(document.getElementById('quadC').value) || 0;
+
+      const dEl = document.getElementById('quadD');
+      const x1El = document.getElementById('quadX1');
+      const x2El = document.getElementById('quadX2');
+
+      if (!a || a === 0) {
+        dEl.textContent = '— (a ≠ 0)';
+        if (b !== 0) {
+          x1El.textContent = parseFloat((-c / b).toFixed(5));
+          x2El.textContent = 'Линейное';
+        } else {
+          x1El.textContent = 'Нет корней';
+          x2El.textContent = '—';
+        }
+        return;
+      }
+
+      const D = b * b - 4 * a * c;
+      dEl.textContent = parseFloat(D.toFixed(5));
+
+      if (D > 0) {
+        const x1 = (-b + Math.sqrt(D)) / (2 * a);
+        const x2 = (-b - Math.sqrt(D)) / (2 * a);
+        x1El.textContent = parseFloat(x1.toFixed(5));
+        x2El.textContent = parseFloat(x2.toFixed(5));
+      } else if (D === 0) {
+        const x = -b / (2 * a);
+        x1El.textContent = parseFloat(x.toFixed(5));
+        x2El.textContent = 'Один корень';
+      } else {
+        x1El.textContent = 'Нет действ. корней';
+        x2El.textContent = 'D < 0';
+      }
+    }
+
+    ['quadA', 'quadB', 'quadC'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', calcQuadraticTool);
+    });
+
+    // 5.3 ИМТ и разделение счёта
+    function calcLifeTools() {
+      const h = (parseFloat(document.getElementById('bmiHeight').value) || 0) / 100;
+      const w = parseFloat(document.getElementById('bmiWeight').value) || 0;
+      const bmiValEl = document.getElementById('bmiValue');
+      const bmiStatusEl = document.getElementById('bmiStatus');
+
+      if (h > 0 && w > 0) {
+        const bmi = w / (h * h);
+        bmiValEl.textContent = bmi.toFixed(1);
+        if (bmi < 18.5) bmiStatusEl.textContent = 'Недостаток веса';
+        else if (bmi < 25) bmiStatusEl.textContent = 'Нормальный вес';
+        else if (bmi < 30) bmiStatusEl.textContent = 'Избыточный вес';
+        else bmiStatusEl.textContent = 'Ожирение';
+      }
+
+      const bill = parseFloat(document.getElementById('billTotal').value) || 0;
+      const tip = parseFloat(document.getElementById('billTip').value) || 0;
+      const people = Math.max(1, parseInt(document.getElementById('billPeople').value) || 1);
+      const perPerson = (bill * (1 + tip / 100)) / people;
+      document.getElementById('billPerPerson').textContent = parseFloat(perPerson.toFixed(2));
+    }
+
+    ['bmiHeight', 'bmiWeight', 'billTotal', 'billTip', 'billPeople'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', calcLifeTools);
+    });
+
+    // Переключение подвкладок внутри «Инструменты»
+    document.querySelectorAll('.tool-sub-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.play('tab');
+        document.querySelectorAll('.tool-sub-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tool-section').forEach((sec) => sec.classList.add('hidden'));
+        document.getElementById(btn.dataset.tool).classList.remove('hidden');
+      });
+    });
+
+    /**
+     * ==========================================================================
+     * 6. ОБРАБОТЧИКИ СОБЫТИЙ, НАВИГАЦИЯ И КЛАВИАТУРА
+     * ==========================================================================
+     */
+    document.querySelectorAll('.glass-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const wave = document.createElement('span');
+        const size = Math.max(rect.width, rect.height);
+        wave.style.width = wave.style.height = `${size}px`;
+        wave.style.left = `${(e.clientX || rect.left + rect.width / 2) - rect.left - size / 2}px`;
+        wave.style.top = `${(e.clientY || rect.top + rect.height / 2) - rect.top - size / 2}px`;
+        wave.className = 'ripple-wave';
+        btn.appendChild(wave);
+        setTimeout(() => wave.remove(), 600);
+
+        const action = btn.dataset.action;
+        const val = btn.dataset.val;
+
+        if (action === 'num') {
+          sound.play('num');
+          inputDigit(val);
+        } else if (action === 'decimal') {
+          sound.play('num');
+          inputDecimal();
+        } else if (action === 'clear') {
+          sound.play('clear');
+          clearCalculator();
+        } else if (action === 'backspace') {
+          sound.play('clear');
+          deleteLastDigit();
+        } else if (action === 'sign') {
+          sound.play('op');
+          toggleSign();
+        } else if (action === 'percent') {
+          sound.play('op');
+          inputPercent();
+        } else if (action === 'op') {
+          sound.play('op');
+          handleOperator(val);
+        } else if (action === 'equals') {
+          sound.play('equals');
+          handleEquals();
+        } else if (action === 'sci') {
+          sound.play('op');
+          handleScientific(val);
+        } else if (action === 'const') {
+          sound.play('num');
+          handleConstant(val);
+        } else if (action === 'toggle-angle') {
+          sound.play('tab');
+          state.isDeg = !state.isDeg;
+          btn.textContent = state.isDeg ? 'Deg' : 'Rad';
+          angleBadge.textContent = state.isDeg ? 'DEG' : 'RAD';
+        } else if (action === 'paren') {
+          sound.play('num');
+          handleParenthesis(val);
+        }
+      });
+    });
+
+    // Навигация между 5 вкладками
+    const navTabs = document.querySelectorAll('.nav-pill .nav-tab');
+
+    function closeAllPanels() {
+      converterPanel.classList.remove('open');
+      toolsPanel.classList.remove('open');
+      historyPanel.classList.remove('open');
+      navTabs.forEach((t) => t.classList.remove('active'));
+      const isSci = chassis.classList.contains('scientific-active');
+      document
+        .getElementById(isSci ? 'tabScientific' : 'tabStandard')
+        .classList.add('active');
+    }
+
+    navTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        sound.play('tab');
+        navTabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const mode = tab.dataset.mode;
+        converterPanel.classList.remove('open');
+        toolsPanel.classList.remove('open');
+        historyPanel.classList.remove('open');
+
+        if (mode === 'converter') {
+          converterPanel.classList.add('open');
+        } else if (mode === 'tools') {
+          toolsPanel.classList.add('open');
+        } else if (mode === 'history') {
+          renderHistory();
+          historyPanel.classList.add('open');
+        } else if (mode === 'scientific') {
+          chassis.classList.add('scientific-active');
+          angleBadge.classList.remove('hidden');
+        } else {
+          chassis.classList.remove('scientific-active');
+          angleBadge.classList.add('hidden');
+        }
+      });
+    });
+
+    document.querySelectorAll('.close-panel-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.play('clear');
+        closeAllPanels();
+      });
+    });
+
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      sound.play('clear');
+      state.history = [];
+      localStorage.removeItem('liquid_calc_history');
+      renderHistory();
+    });
+
+    document.getElementById('btnBackspaceTop').addEventListener('click', () => {
+      sound.play('clear');
+      deleteLastDigit();
+    });
+
+    // Переключатель звука
+    const btnSound = document.getElementById('btnSound');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+
+    btnSound.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      iconSoundOn.classList.toggle('hidden', !sound.enabled);
+      iconSoundOff.classList.toggle('hidden', sound.enabled);
+      btnSound.title = sound.enabled ? 'Звук нажатий: Вкл' : 'Звук нажатий: Выкл';
+      if (sound.enabled) sound.play('equals');
+    });
+
+    // Переключатель темы (Темная / Светлая)
+    const btnTheme = document.getElementById('btnTheme');
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+
+    btnTheme.addEventListener('click', () => {
+      sound.play('tab');
+      const isLight = document.documentElement.classList.toggle('light');
+      iconSun.classList.toggle('hidden', isLight);
+      iconMoon.classList.toggle('hidden', !isLight);
+    });
+
+    // Переключатель акцентного цвета
+    document.querySelectorAll('.accent-dot').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        sound.play('tab');
+        document.querySelectorAll('.accent-dot').forEach((d) => d.classList.remove('active'));
+        dot.classList.add('active');
+        const accent = dot.dataset.accentVal;
+        if (accent === 'orange') {
+          document.documentElement.removeAttribute('data-accent');
+        } else {
+          document.documentElement.setAttribute('data-accent', accent);
+        }
+      });
+    });
+
+    // События конвертера
+    document.querySelectorAll('.conv-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.play('num');
+        document.querySelectorAll('.conv-cat-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        populateConverterSelects(btn.dataset.cat);
+      });
+    });
+
+    convInput.addEventListener('input', runConversion);
+    convFrom.addEventListener('change', runConversion);
+    convTo.addEventListener('change', runConversion);
+
+    document.getElementById('btnSwapUnits').addEventListener('click', () => {
+      sound.play('op');
+      const tmp = convFrom.value;
+      convFrom.value = convTo.value;
+      convTo.value = tmp;
+      runConversion();
+    });
+
+    document.getElementById('btnUseConverted').addEventListener('click', () => {
+      sound.play('equals');
+      if (convOutput.value) {
+        state.currentValue = String(convOutput.value);
+        state.waitingForOperand = false;
+        updateDisplay();
+        closeAllPanels();
+      }
+    });
+
+    // Динамический блик стекла при движении мыши
+    const specularGlare = document.getElementById('specularGlare');
+    chassis.addEventListener('mousemove', (e) => {
+      const rect = chassis.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      specularGlare.style.setProperty('--mx', `${x}%`);
+      specularGlare.style.setProperty('--my', `${y}%`);
+    });
+
+    // Поддержка физической клавиатуры
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        sound.play('num');
+        inputDigit(e.key);
+      } else if (e.key === '.' || e.key === ',') {
+        e.preventDefault();
+        sound.play('num');
+        inputDecimal();
+      } else if (e.key === '(' || e.key === ')') {
+        e.preventDefault();
+        sound.play('num');
+        handleParenthesis(e.key);
+      } else if (['+', '-', '*', '/', '^'].includes(e.key)) {
+        e.preventDefault();
+        sound.play('op');
+        handleOperator(e.key);
+      } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        sound.play('equals');
+        handleEquals();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        sound.play('clear');
+        deleteLastDigit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        sound.play('clear');
+        closeAllPanels();
+        clearCalculator();
+      } else if (e.key === '%') {
+        e.preventDefault();
+        sound.play('op');
+        inputPercent();
+      }
+    });
+
+    // Инициализация при запуске
+    populateConverterSelects('length');
+    calcPercentTool();
+    calcQuadraticTool();
+    calcLifeTools();
+    updateDisplay();
+  </script>
+</body>
+</html>
